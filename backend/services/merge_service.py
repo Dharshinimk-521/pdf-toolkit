@@ -31,6 +31,7 @@ def merge_pdfs(file_paths: list[str]) -> str:
 
     output_path = new_output_path(suffix=".pdf")
     merged_doc.save(output_path)
+    
     merged_doc.close()
 
     return output_path
