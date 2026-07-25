@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PDF Toolkit</title>
+  <style>
+    /* Kept intentionally plain - this is just a backend test harness, not the real UI */
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; }
+    section { border: 1px solid #ccc; padding: 16px; margin-bottom: 20px; border-radius: 8px; }
+    h2 { margin-top: 0; }
+    input, button, textarea { display: block; margin: 8px 0; width: 100%; padding: 6px; }
+  </style>
+</head>
+<body>
+  <h1>PDF Toolkit (dev test page)</h1>
+
+  <!-- Merge -->
+  <section>
+    <h2>Merge</h2>
+    <input type="file" id="mergeFiles" multiple accept="application/pdf" />
+    <button onclick="callMerge()">Merge</button>
+  </section>
+
+  <!-- Split -->
+  <section>
+    <h2>Split</h2>
+    <input type="file" id="splitFile" accept="application/pdf" />
+    <input type="number" id="startPage" placeholder="Start page" />
+    <input type="number" id="endPage" placeholder="End page" />
+    <button onclick="callSplit()">Split</button>
+  </section>
+
+  <!-- Compress -->
+  <section>
+    <h2>Compress</h2>
+    <input type="file" id="compressFile" accept="application/pdf" />
+    <button onclick="callCompress()">Compress</button>
+  </section>
+
+  <!-- Watermark -->
+  <section>
+    <h2>Watermark</h2>
+    <input type="file" id="watermarkFile" accept="application/pdf" />
+    <input type="text" id="watermarkText" placeholder="Watermark text" />
+    <button onclick="callWatermark()">Watermark</button>
+  </section>
+
+  <!-- Invoice -->
+  <section>
+    <h2>Invoice Generator</h2>
+    <input type="text" id="businessName" placeholder="Business name" />
+    <input type="text" id="businessAddress" placeholder="Business address" />
+    <input type="text" id="clientName" placeholder="Client name" />
+    <input type="text" id="clientAddress" placeholder="Client address" />
+    <input type="text" id="invoiceNumber" placeholder="Invoice number" />
+    <input type="text" id="dueDate" placeholder="Due date" />
+    <input type="number" id="taxPercent" placeholder="Tax %" />
+    <textarea id="itemsJson" rows="3">[{"description": "Design work", "qty": 2, "unit_price": 50}]</textarea>
+    <button onclick="callInvoice()">Generate Invoice</button>
+  </section>
+
+  <script>
+    const API_BASE = "http://localhost:8000";
+
+    // Shared helper: takes a fetch response, triggers a file download from it
+    async function downloadResponse(response, fallbackName) {
+      if (!response.ok) {
+        alert("Error: " + (await response.text()));
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fallbackName;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function callMerge() {
+      const files = document.getElementById("mergeFiles").files;
+      const formData = new FormData();
+      for (const f of files) formData.append("files", f);
+      const res = await fetch(`${API_BASE}/merge`, { method: "POST", body: formData });
+      await downloadResponse(res, "merged.pdf");
+    }
+
+    async function callSplit() {
+      const formData = new FormData();
+      formData.append("file", document.getElementById("splitFile").files[0]);
+      formData.append("start_page", document.getElementById("startPage").value);
+      formData.append("end_page", document.getElementById("endPage").value);
+      const res = await fetch(`${API_BASE}/split`, { method: "POST", body: formData });
+      await downloadResponse(res, "split.pdf");
+    }
+
+    async function callCompress() {
+      const formData = new FormData();
+      formData.append("file", document.getElementById("compressFile").files[0]);
+      const res = await fetch(`${API_BASE}/compress`, { method: "POST", body: formData });
+      await downloadResponse(res, "compressed.pdf");
+    }
+
+    async function callWatermark() {
+      const formData = new FormData();
+      formData.append("file", document.getElementById("watermarkFile").files[0]);
+      formData.append("text", document.getElementById("watermarkText").value);
+      const res = await fetch(`${API_BASE}/watermark`, { method: "POST", body: formData });
+      await downloadResponse(res, "watermarked.pdf");
+    }
+
+    async function callInvoice() {
+      const formData = new FormData();
+      formData.append("business_name", document.getElementById("businessName").value);
+      formData.append("business_address", document.getElementById("businessAddress").value);
+      formData.append("client_name", document.getElementById("clientName").value);
+      formData.append("client_address", document.getElementById("clientAddress").value);
+      formData.append("invoice_number", document.getElementById("invoiceNumber").value);
+      formData.append("due_date", document.getElementById("dueDate").value);
+      formData.append("tax_percent", document.getElementById("taxPercent").value || "0");
+      formData.append("items_json", document.getElementById("itemsJson").value);
+      const res = await fetch(`${API_BASE}/invoice`, { method: "POST", body: formData });
+      await downloadResponse(res, "invoice.pdf");
+    }
+  </script>
+</body>
+</html>
